@@ -1,4 +1,5 @@
 ﻿using LogiTrack.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,7 @@ namespace LogiTrack.Controllers;
 
 [ApiController]
 [Route("api/orders")]
+[Authorize]
 public class OrderController(LogiTrackContext db) : ControllerBase
 {
     [HttpGet]
@@ -52,6 +54,7 @@ public class OrderController(LogiTrackContext db) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Manager")]
     public async Task<IActionResult> Delete(int id)
     {
         var order = await db.Orders.FindAsync(id);
