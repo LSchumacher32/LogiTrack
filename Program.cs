@@ -47,6 +47,7 @@ builder.Services.AddAuthentication(o =>
 });
 
 builder.Services.AddAuthorization();
+builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 
