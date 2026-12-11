@@ -1,45 +1,25 @@
 using LogiTrack.Models;
 using Microsoft.EntityFrameworkCore;
-using System.Globalization;
 
-new InventoryItem { Name = "Pallet Jack", Quantity = 12, Location = "Warehouse A" }.DisplayInfo();
+var builder = WebApplication.CreateBuilder(args);
 
-var testOrder = new Order { OrderId = 1001, CustomerName = "Samir", DatePlaced = new DateTime(2025, 4, 5) };
-testOrder.AddItem(new InventoryItem { ItemId = 1, Name = "Pallet Jack", Quantity = 12, Location = "Warehouse A" });
-testOrder.AddItem(new InventoryItem { ItemId = 2, Name = "Forklift", Quantity = 2, Location = "Warehouse B" });
-Console.WriteLine(testOrder.GetOrderSummary()); 
-testOrder.RemoveItem(2);
-Console.WriteLine(testOrder.GetOrderSummary());
+builder.Services.AddControllers();
+builder.Services.AddDbContext<LogiTrackContext>();
+builder.Services.AddOpenApi();
 
-using (var context = new LogiTrackContext())
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
 {
-    context.Database.Migrate();
-
-    if (!context.InventoryItems.Any())
-    {
-        context.InventoryItems.Add(new InventoryItem
-        {
-            Name = "Pallet Jack",
-            Quantity = 12,
-            Location = "Warehouse A"
-        });
-        context.SaveChanges();
-    }
-
-    if (!context.Orders.Any())
-    {
-        var order = new Order { CustomerName = "Samir" };
-        order.AddItem(new InventoryItem { Name = "Forklift", Quantity = 2, Location = "Warehouse B" });
-        context.Orders.Add(order);
-        context.SaveChanges();
-    }
-
-    foreach (var item in context.InventoryItems.AsNoTracking().ToList())
-        item.DisplayInfo();
-
-    var summaries = context.Orders.AsNoTracking()
-        .Select(o => new { o.OrderId, o.CustomerName, o.DatePlaced, Count = o.Items.Count })
-        .ToList();
-    foreach (var s in summaries)
-        Console.WriteLine($"Order #{s.OrderId} for {s.CustomerName} | Items: {s.Count} | Placed: {s.DatePlaced.ToString("M/d/yyyy", CultureInfo.InvariantCulture)}");
+    scope.ServiceProvider.GetRequiredService<LogiTrackContext>().Database.Migrate();
 }
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "v1"));
+}
+
+app.UseHttpsRedirection();
+app.MapControllers();
+app.Run();
